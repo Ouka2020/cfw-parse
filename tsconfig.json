@@ -1,9 +1,9 @@
 {
   "compilerOptions": {
-    "rootDir": "src",
+    // "rootDir": "src",
     "outDir": "dist",
     "target": "ESNext",
-    "module": "None",
+    "module": "ESNext",
     "moduleResolution": "Node",
     "removeComments": true,
     "useDefineForClassFields": true,
