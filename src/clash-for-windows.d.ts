@@ -1,12 +1,12 @@
 import { Axios } from "axios"
-import Yaml from "yaml"
+import type yaml from "yaml"
 
 export interface ClashNotify {
   (title: string, message: string, silent: boolean): void
 }
 
 export interface ClashTools {
-  yaml: typeof Yaml
+  yaml: typeof yaml
   axios: Axios
   notify: ClashNotify
   console: Console
