@@ -9,14 +9,14 @@
   "author": "Ouka",
   "license": "GPL-3.0-OR-LATER",
   "devDependencies": {
-    "@rollup/plugin-typescript": "^8.3.4",
-    "@types/node": "^18.6.2",
-    "axios": "^0.27.2",
+    "@rollup/plugin-terser": "^0.4.4",
+    "@rollup/plugin-typescript": "^11.1.6",
+    "@types/node": "^20.12.2",
+    "axios": "^1.6.8",
     "cross-env": "^7.0.3",
-    "rollup": "^2.77.2",
-    "rollup-plugin-terser": "^7.0.2",
-    "tslib": "^2.4.0",
-    "typescript": "^4.7.4",
-    "yaml": "^2.1.1"
+    "rollup": "^4.13.2",
+    "tslib": "^2.6.2",
+    "typescript": "^5.4.3",
+    "yaml": "^2.4.1"
   }
 }
