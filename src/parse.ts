@@ -1,9 +1,9 @@
-import { ClashAckProxyType, ClashConfiguration, ClashParse } from "./clash-for-windows"
+import { ClashParse, ClashConfiguration, ClashAckProxyType } from "./clash"
 
 const parse: ClashParse = async (raw, { yaml }) => {
   const clashConfig: ClashConfiguration = yaml.parse(raw)
 
-  clashConfig.secret = "cf23cb73-c1c3-4a53-9124-625a4347b66c"
+  // clashConfig.secret = "cf23cb73-c1c3-4a53-9124-625a4347b66c"
 
   const newProxiesList: ClashAckProxyType[] = []
   for (const proxy of clashConfig.proxies) {
