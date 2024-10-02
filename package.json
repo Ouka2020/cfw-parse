@@ -4,19 +4,20 @@
   "version": "1.0.0",
   "scripts": {
     "build": "cross-env NODE_ENV=production rollup -c",
-    "devbuild": "rollup -c"
+    "dev": "rollup -c"
   },
   "author": "Ouka",
   "license": "GPL-3.0-OR-LATER",
   "devDependencies": {
+    "@rollup/plugin-node-resolve": "^15.3.0",
     "@rollup/plugin-terser": "^0.4.4",
     "@rollup/plugin-typescript": "^11.1.6",
-    "@types/node": "^20.12.2",
-    "axios": "^1.6.8",
+    "@types/node": "^22.7.4",
+    "axios": "^1.7.7",
     "cross-env": "^7.0.3",
-    "rollup": "^4.13.2",
-    "tslib": "^2.6.2",
-    "typescript": "^5.4.3",
-    "yaml": "^2.4.1"
+    "rollup": "^4.24.0",
+    "tslib": "^2.7.0",
+    "typescript": "^5.6.2",
+    "yaml": "^2.5.1"
   }
 }

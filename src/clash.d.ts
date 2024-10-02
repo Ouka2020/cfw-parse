@@ -1,14 +1,10 @@
 import { Axios } from "axios"
 import type yaml from "yaml"
 
-declare interface ClashNotify {
-  (title: string, message: string, silent: boolean): void
-}
-
 declare interface ClashTools {
   yaml: typeof yaml
   axios: Axios
-  notify: ClashNotify
+  notify(title: string, message: string, silent: boolean): void
   console: Console
   homeDir: string
 }
@@ -17,15 +13,15 @@ declare interface ClashMeta {
   name: string
   url: string
   interval: number
-  selected: Array<string>
-  mode: any
+  selected: string[]
+  mode: unknown
 }
 
 declare interface ClashParse {
   (raw: string, func: ClashTools, runtime: ClashMeta): Promise<string>
 }
 
-declare type ClashAckProxyType =
+declare type ClashProxyType =
   | ClashTrojanProxy
   | ClashShadowsocksProxy
   | ClashShadowsocksRProxy
@@ -498,6 +494,75 @@ declare interface ClashUrlTestProxyGroup extends ClashBaseProxyGroup {
   lazy?: boolean
 }
 
+declare interface ClashFallbackAutoProxyGroup extends ClashBaseProxyGroup {
+  type: "fallback"
+
+  proxies: string[]
+
+  /**
+   * @default http://www.gstatic.com/generate_204
+   */
+  url: string
+
+  /**
+   * @default 300
+   */
+  interval: number
+}
+
+declare interface ClashLoadBalanceProxyGroup extends ClashBaseProxyGroup {
+  type: "load-balance"
+
+  proxies: string[]
+
+  /**
+   * @default http://www.gstatic.com/generate_204
+   */
+  url: string
+
+  /**
+   * @default 300
+   */
+  interval: number
+
+  /**
+   * @default consistent-hashing
+   */
+  strategy?: "consistent-hashing" | "round-robin"
+}
+
+declare interface ClashSelect1ProxyGroup extends ClashBaseProxyGroup {
+  type: "select"
+
+  proxies: string[]
+
+  /**
+   * @default en1
+   */
+  "interface-name": string
+
+  /**
+   * @default 6667
+   */
+  "routing-mark": number
+}
+
+declare interface ClashSelect2ProxyGroup extends ClashBaseProxyGroup {
+  type: "select"
+
+  proxies: string[]
+
+  use: string[]
+}
+
+declare type ClashProxyGroup =
+  | ClashFallbackAutoProxyGroup
+  | ClashLoadBalanceProxyGroup
+  | ClashRelayProxyGroup
+  | ClashSelect1ProxyGroup
+  | ClashSelect2ProxyGroup
+  | ClashUrlTestProxyGroup
+
 declare interface ClashBaseProxyGroup {
   name: string
   // type: string
@@ -745,12 +810,56 @@ declare interface ClashConfiguration {
     "nameserver-policy": Record<string, string>
   }
 
-  proxies: ClashAckProxyType[]
-  "proxy-groups": ClashBaseProxyGroup[]
-  "proxy-providers": {}
-  tunnels: []
+  proxies: ClashProxyType[]
+  "proxy-groups": ClashProxyGroup[]
+  "proxy-providers": {
+    [name: string]: {
+      /**
+       * @default http
+       */
+      type: "http" | string
+      url: string
+
+      /**
+       * @default 3600
+       */
+      interval: number
+
+      path: string
+      "health-check": {
+        /**
+         * @default true
+         */
+        enable: boolean
+
+        /**
+         * @default 600
+         */
+        interval: number
+
+        /**
+         * @default true
+         */
+        lazy?: boolean
+
+        /**
+         * @default http://www.gstatic.com/generate_204
+         */
+        url: string
+      }
+    }
+  }
+  tunnels:
+    | string[]
+    | {
+        network: string[]
+        address: string
+        target: string
+        proxy: string
+      }[]
 
   /**
+   * 规则清单
    *
    * ["DOMAIN-SUFFIX,google.com,auto",
    *
