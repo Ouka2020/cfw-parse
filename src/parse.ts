@@ -6,7 +6,7 @@ import util from "util"
 
 const exec = util.promisify(child_process.exec)
 
-const parse: ClashParse = async (raw, { yaml }) => {
+const parse: ClashParse = async (raw, { yaml, homeDir }) => {
   const clashConfig: ClashConfiguration = yaml.parse(raw)
 
   // clashConfig.secret = "cf23cb73-c1c3-4a53-9124-625a4347b66c"
@@ -31,8 +31,8 @@ const parse: ClashParse = async (raw, { yaml }) => {
 
   // path: %windir%/system32
   // try {
-  const { stdout } = await exec("es.exe -n 1 -w -txt Clash for Windows.exe")
-  const customFile = `${path.dirname(stdout).normalize().replaceAll(/\\/g, "/")}/custom_rules.txt`
+  // const { stdout } = await exec("es.exe -n 1 -w -txt Clash for Windows.exe")
+  const customFile = `${homeDir}/custom_rules.txt`
 
   // try {
   await fs.access(customFile)

@@ -2,10 +2,38 @@ import { Axios } from "axios"
 import type yaml from "yaml"
 
 declare interface ClashTools {
+  /**
+   * yaml 框架
+   *
+   * @link https://github.com/eemeli/yaml
+   */
   yaml: typeof yaml
+  /**
+   * 网络请求框架
+   *
+   * @link https://github.com/axios/axios
+   */
   axios: Axios
+
+  /**
+   * 发出系统通知方法
+   *
+   * @param title
+   * @param message
+   * @param silent
+   */
   notify(title: string, message: string, silent: boolean): void
+
+  /**
+   * 日志输出至文件，方便调试
+   *
+   * 在 Settings 界面中 Actions 设置下方 Console Output 打开
+   */
   console: Console
+
+  /**
+   * Home Directory 目录
+   */
   homeDir: string
 }
 
