@@ -37,7 +37,7 @@ const parse: ClashParse = async (raw, { yaml, homeDir }) => {
     const tempRules = clashConfig.rules.filter(rule => !rule.endsWith(",DIRECT"))
 
     const rulesLastItemIndex = tempRules.length - 1
-    if (tempRules[rulesLastItemIndex] === "MATCH,几鸡订阅") {
+    if (tempRules[rulesLastItemIndex].startsWith("MATCH,")) {
       tempRules[rulesLastItemIndex] = "MATCH,DIRECT"
     }
 
