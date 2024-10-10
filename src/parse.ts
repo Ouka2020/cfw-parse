@@ -1,10 +1,5 @@
 import { ClashParse, ClashConfiguration, ClashProxyType } from "./clash"
 import fs from "fs/promises"
-import child_process from "child_process"
-import path from "path"
-import util from "util"
-
-const exec = util.promisify(child_process.exec)
 
 const parse: ClashParse = async (raw, { yaml, homeDir }) => {
   const clashConfig: ClashConfiguration = yaml.parse(raw)
@@ -30,17 +25,24 @@ const parse: ClashParse = async (raw, { yaml, homeDir }) => {
   // }
 
   // path: %windir%/system32
-  // try {
-  // const { stdout } = await exec("es.exe -n 1 -w -txt Clash for Windows.exe")
   const customFile = `${homeDir}/custom_rules.txt`
 
-  // try {
-  await fs.access(customFile)
-  const fileData = await fs.readFile(customFile, { encoding: "utf-8" })
-  const fileLines = fileData.split(/\r?\n/g).filter(val => val.length > 0 && !val.startsWith("#"))
-  console.log(fileLines)
-  if (fileLines) clashConfig.rules = fileLines.concat(clashConfig.rules)
-  // } catch {}
+  try {
+    await fs.access(customFile)
+    const fileData = await fs.readFile(customFile, { encoding: "utf-8" })
+    const fileLines = fileData.split(/\r?\n/g).filter(val => val.length > 0 && !val.startsWith("#"))
+    // console.log(fileLines)
+    if (fileLines) clashConfig.rules = fileLines.concat(clashConfig.rules)
+
+    const tempRules = clashConfig.rules.filter(rule => !rule.endsWith(",DIRECT"))
+
+    const rulesLastItemIndex = tempRules.length - 1
+    if (tempRules[rulesLastItemIndex] === "MATCH,几鸡订阅") {
+      tempRules[rulesLastItemIndex] = "MATCH,DIRECT"
+    }
+
+    clashConfig.rules = tempRules
+  } catch {}
 
   return yaml.stringify(clashConfig)
 }
