@@ -33,16 +33,16 @@ const parse: ClashParse = async (raw, { yaml, homeDir }) => {
     const fileLines = fileData.split(/\r?\n/g).filter(val => val.length > 0 && !val.startsWith("#"))
     // console.log(fileLines)
     if (fileLines) clashConfig.rules = fileLines.concat(clashConfig.rules)
-
-    const tempRules = clashConfig.rules.filter(rule => !rule.endsWith(",DIRECT"))
-
-    const rulesLastItemIndex = tempRules.length - 1
-    if (tempRules[rulesLastItemIndex].startsWith("MATCH,")) {
-      tempRules[rulesLastItemIndex] = "MATCH,DIRECT"
-    }
-
-    clashConfig.rules = tempRules
   } catch {}
+
+  const tempRules = clashConfig.rules.filter(rule => !rule.endsWith(",DIRECT"))
+
+  const rulesLastItemIndex = tempRules.length - 1
+  if (tempRules[rulesLastItemIndex].startsWith("MATCH,")) {
+    tempRules[rulesLastItemIndex] = "MATCH,DIRECT"
+  }
+
+  clashConfig.rules = tempRules
 
   return yaml.stringify(clashConfig)
 }
