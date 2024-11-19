@@ -1,14 +1,50 @@
 import fs from "fs/promises"
 import { Clash } from "./clash"
 
+const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
+  if (!fileData) return targetRules
+
+  const fileLines = fileData.split(/\r?\n/g).filter(val => val.length > 0 && !val.startsWith("#"))
+  // 定义一个标记，用于标记是否开始读取规则
+  let ruleMark = false
+  // 遍历文件内容
+  for (const line of fileLines) {
+    // 如果行为"[Rule]"，则将标记置为true，并跳过
+    if (line === "[Rule]") {
+      ruleMark = true
+      continue
+    }
+
+    // 如果标记为true且行为"["，则跳出循环
+    if (ruleMark && line.startsWith("[")) {
+      break
+    }
+
+    // 如果ruleMark为false或者行以"RULE-SET"开头，则跳过本次循环
+    if (!ruleMark || line.startsWith("RULE-SET")) continue
+
+    // 如果行为"FINAL"，则将clashConfig的rules属性添加"MATCH,DIRECT"，并跳出循环
+    if (line.startsWith("FINAL,")) {
+      targetRules.push("MATCH,DIRECT")
+      break
+    }
+
+    // 将文件内容中的"Proxy"替换为"几鸡订阅"，并添加到clashConfig的rules属性中
+    targetRules.push(line.replace(/,proxy$/i, ",几鸡订阅"))
+  }
+
+  return targetRules
+}
+
 // 定义一个异步函数，用于解析Clash配置文件
-const parse: Clash.Parse = async (raw, { yaml, homeDir }) => {
+const parse: Clash.Parse = async (raw, { yaml, homeDir, axios }) => {
   // 使用yaml库解析原始配置文件
   const clashConfig: Clash.Configuration = yaml.parse(raw)
 
   // 定义自定义规则文件和top500黑名单文件路径
   const customFile = `${homeDir}/custom_rules.txt`
   const top500BanList = `${homeDir}/Shadowrocket-ADBlock-Rules-Forever/sr_top500_banlist.conf`
+  const top500BanListLink = "https://johnshall.github.io/Shadowrocket-ADBlock-Rules-Forever/sr_top500_banlist.conf"
 
   try {
     // 检查自定义规则文件是否存在
@@ -25,42 +61,19 @@ const parse: Clash.Parse = async (raw, { yaml, homeDir }) => {
   }
 
   try {
-    // 检查top500黑名单文件是否存在
-    await fs.access(top500BanList)
-    // 读取top500黑名单文件内容
-    const fileData = await fs.readFile(top500BanList, { encoding: "utf-8" })
-    // 将文件内容按行分割，并过滤掉空行和以#开头的行
-    const fileLines = fileData.split(/\r?\n/g).filter(val => val.length > 0 && !val.startsWith("#"))
-    // 定义一个标记，用于标记是否开始读取规则
-    let ruleMark = false
-    // 遍历文件内容
-    for (const line of fileLines) {
-      // 如果行为"[Rule]"，则将标记置为true，并跳过
-      if (line === "[Rule]") {
-        ruleMark = true
-        continue
-      }
-
-      // 如果标记为true且行为[，则跳出循环
-      if (ruleMark && line.startsWith("[")) {
-        break
-      }
-
-      // 如果ruleMark为false或者行以"RULE-SET"开头，则跳过本次循环
-      if (!ruleMark || line.startsWith("RULE-SET")) continue
-
-      // 如果行为FINAL，则将clashConfig的rules属性添加MATCH,DIRECT，并跳出循环
-      if (line.startsWith("FINAL,")) {
-        clashConfig.rules.push("MATCH,DIRECT")
-        break
-      }
-
-      // 将文件内容中的Proxy替换为几鸡订阅，并添加到clashConfig的rules属性中
-      clashConfig.rules.push(line.replace(/,proxy$/i, ",几鸡订阅"))
-    }
+    const banList = await axios.get<string>(top500BanListLink)
+    await parseTop500BanList(clashConfig.rules, banList.data)
   } catch {
-    // 如果top500黑名单文件不存在，则将clashConfig的rules属性添加MATCH,DIRECT
-    clashConfig.rules.push("MATCH,DIRECT")
+    try {
+      // 检查top500黑名单文件是否存在
+      await fs.access(top500BanList)
+      // 读取top500黑名单文件内容
+      const fileData = await fs.readFile(top500BanList, { encoding: "utf-8" })
+      await parseTop500BanList(clashConfig.rules, fileData)
+    } catch {
+      // 如果top500黑名单文件不存在，则将clashConfig的rules属性添加MATCH,DIRECT
+      clashConfig.rules.push("MATCH,DIRECT")
+    }
   }
 
   // 遍历clashConfig中的proxy-groups
