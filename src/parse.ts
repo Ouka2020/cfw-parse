@@ -1,9 +1,12 @@
 import fs from "fs/promises"
 import { Clash } from "./clash"
 
+// 定义一个异步函数，用于解析Top500BanList
 const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
+  // 如果没有传入文件数据，则直接返回目标规则
   if (!fileData) return targetRules
 
+  // 将文件数据按行分割，并过滤掉空行和以#开头的行
   const fileLines = fileData.split(/\r?\n/g).filter(val => val.length > 0 && !val.startsWith("#"))
   // 定义一个标记，用于标记是否开始读取规则
   let ruleMark = false
@@ -61,7 +64,9 @@ const parse: Clash.Parse = async (raw, { yaml, homeDir, axios }) => {
   }
 
   try {
+    // 从top500BanListLink获取banList
     const banList = await axios.get<string>(top500BanListLink)
+    // 解析banList
     await parseTop500BanList(clashConfig.rules, banList.data)
   } catch {
     try {
@@ -69,6 +74,7 @@ const parse: Clash.Parse = async (raw, { yaml, homeDir, axios }) => {
       await fs.access(top500BanList)
       // 读取top500黑名单文件内容
       const fileData = await fs.readFile(top500BanList, { encoding: "utf-8" })
+      // 等待解析Top500BanList，传入clashConfig.rules和fileData作为参数
       await parseTop500BanList(clashConfig.rules, fileData)
     } catch {
       // 如果top500黑名单文件不存在，则将clashConfig的rules属性添加MATCH,DIRECT
