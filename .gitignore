@@ -1,15 +1,10 @@
 # dirs
-.idea/codeStyles/
-.idea/shelf/
-.idea/inspectionProfiles/
-dist/
-node_modules/
+.idea
+dist
+node_modules
 
 # files
-~$*.xls?
-~$*.doc?
 package-lock.json
 yarn.lock
-pnpm-lock.yaml
 .yarnrc
 yarn-error.log
