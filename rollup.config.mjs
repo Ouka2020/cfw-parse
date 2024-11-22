@@ -1,4 +1,3 @@
-// import esbuild from "rollup-plugin-esbuild"
 import typescript from "@rollup/plugin-typescript"
 import terser from "@rollup/plugin-terser"
 import { nodeResolve } from "@rollup/plugin-node-resolve"
@@ -16,13 +15,14 @@ export default {
   plugins: [
     typescript(),
     nodeResolve(),
-    terser(),
-    copy({
-      targets: [{ src: "dist/parse.min.js", dest: "d:/software/clash" }],
-      flatten: false,
-      verbose: true,
-      hook: "closeBundle", //very last hook
-    }),
+    isProd && terser(),
+    isProd &&
+      copy({
+        targets: [{ src: "dist/parse.min.js", dest: "d:/software/clash" }],
+        flatten: false,
+        verbose: true,
+        hook: "closeBundle", //very last hook
+      }),
   ],
   // external: ["fs/promises"],
 }
