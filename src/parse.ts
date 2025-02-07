@@ -1,108 +1,120 @@
-import fs from "fs/promises"
-import { Clash } from "./clash"
+import fs from "fs/promises";
+import { Clash } from "./clash";
 
 // 定义一个异步函数，用于解析Top500BanList
 const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
   // 如果没有传入文件数据，则直接返回目标规则
-  if (!fileData) return targetRules
+  if (!fileData) return targetRules;
 
   // 将文件数据按行分割，并过滤掉空行和以#开头的行
-  const fileLines = fileData.split(/\r?\n/g).filter(val => val.length > 0 && !val.startsWith("#"))
+  const fileLines = fileData
+    .split(/\r?\n/g)
+    .filter((val) => val.length > 0 && !val.startsWith("#"));
   // 定义一个标记，用于标记是否开始读取规则
-  let ruleMark = false
+  let ruleMark = false;
   // 遍历文件内容
   for (const line of fileLines) {
     // 如果行为"[Rule]"，则将标记置为true，并跳过
     if (line === "[Rule]") {
-      ruleMark = true
-      continue
+      ruleMark = true;
+      continue;
     }
 
     // 如果标记为true且行为"["，则跳出循环
     if (ruleMark && line.startsWith("[")) {
-      break
+      break;
     }
 
     // 如果ruleMark为false或者行以"RULE-SET"开头，则跳过本次循环
-    if (!ruleMark || line.startsWith("RULE-SET")) continue
+    if (!ruleMark || line.startsWith("RULE-SET")) continue;
+
+    // 删除包含 microsoft.com 的规则
+    if (/domain.*,(?!location).*microsoft.com,proxy/i.test(line)) continue;
 
     // 如果行为"FINAL"，则将clashConfig的rules属性添加"MATCH,DIRECT"，并跳出循环
     if (line.startsWith("FINAL,")) {
-      targetRules.push("MATCH,DIRECT")
-      break
+      targetRules.push("MATCH,DIRECT");
+      break;
     }
 
     // 将文件内容中的"Proxy"替换为"几鸡订阅"，并添加到clashConfig的rules属性中
-    targetRules.push(line.replace(/,proxy$/i, ",几鸡订阅"))
+    targetRules.push(line.replace(/,proxy$/i, ",几鸡订阅"));
   }
 
-  return targetRules
-}
+  return targetRules;
+};
 
 // 定义一个异步函数，用于解析Clash配置文件
 const parse: Clash.Parse = async (raw, { yaml, homeDir, axios }) => {
   // 使用yaml库解析原始配置文件
-  const clashConfig: Clash.Configuration = yaml.parse(raw)
+  const clashConfig: Clash.Configuration = yaml.parse(raw);
 
   // 定义自定义规则文件和top500黑名单文件路径
-  const customFile = `${homeDir}/custom_rules.txt`
-  const top500BanList = `${homeDir}/Shadowrocket-ADBlock-Rules-Forever/sr_top500_banlist.conf`
-  const top500BanListLink = "https://johnshall.github.io/Shadowrocket-ADBlock-Rules-Forever/sr_top500_banlist.conf"
+  const customFile = `${homeDir}/custom_rules.txt`;
+  const top500BanList = `${homeDir}/Shadowrocket-ADBlock-Rules-Forever/sr_top500_banlist.conf`;
+  const top500BanListLink =
+    "https://johnshall.github.io/Shadowrocket-ADBlock-Rules-Forever/sr_top500_banlist.conf";
 
   try {
     // 检查自定义规则文件是否存在
-    await fs.access(customFile)
+    await fs.access(customFile);
     // 读取自定义规则文件内容
-    const fileData = await fs.readFile(customFile, { encoding: "utf-8" })
+    const fileData = await fs.readFile(customFile, { encoding: "utf-8" });
     // 将文件内容按行分割，并过滤掉空行和以#开头的行
-    const fileLines = fileData.split(/\r?\n/g).filter(val => val.length > 0 && !val.startsWith("#"))
+    const fileLines = fileData
+      .split(/\r?\n/g)
+      .filter((val) => val.length > 0 && !val.startsWith("#"));
     // 如果文件内容不为空，则将其赋值给clashConfig的rules属性
-    if (fileLines) clashConfig.rules = fileLines
+    if (fileLines) clashConfig.rules = fileLines;
   } catch {
     // 如果自定义规则文件不存在，则将clashConfig的rules属性置为空数组
-    clashConfig.rules = []
+    clashConfig.rules = [];
   }
 
   try {
     // 从top500BanListLink获取banList
-    const banList = await axios.get<string>(top500BanListLink)
+    const banList = await axios.get<string>(top500BanListLink);
     // 解析banList
-    await parseTop500BanList(clashConfig.rules, banList.data)
+    await parseTop500BanList(clashConfig.rules, banList.data);
   } catch {
     try {
       // 检查top500黑名单文件是否存在
-      await fs.access(top500BanList)
+      await fs.access(top500BanList);
       // 读取top500黑名单文件内容
-      const fileData = await fs.readFile(top500BanList, { encoding: "utf-8" })
+      const fileData = await fs.readFile(top500BanList, { encoding: "utf-8" });
       // 等待解析Top500BanList，传入clashConfig.rules和fileData作为参数
-      await parseTop500BanList(clashConfig.rules, fileData)
+      await parseTop500BanList(clashConfig.rules, fileData);
     } catch {
       // 如果top500黑名单文件不存在，则将clashConfig的rules属性添加MATCH,DIRECT
-      clashConfig.rules.push("MATCH,DIRECT")
+      clashConfig.rules.push("MATCH,DIRECT");
     }
   }
 
   // 遍历clashConfig中的proxy-groups
   for (const group of clashConfig["proxy-groups"]) {
     // 创建一个新的代理数组
-    const newProxies: string[] = []
+    const newProxies: string[] = [];
     // 遍历group中的proxies
     for (const proxy of group.proxies) {
       // 如果代理中包含"剩余流量"、"套餐到期"或"不合适线路"，则跳过
-      if (proxy.includes("剩余流量") || proxy.includes("套餐到期") || proxy.includes("不合适线路")) {
-        continue
+      if (
+        proxy.includes("剩余流量") ||
+        proxy.includes("套餐到期") ||
+        proxy.includes("不合适线路")
+      ) {
+        continue;
       }
 
       // 否则将代理添加到新的代理数组中
-      newProxies.push(proxy)
+      newProxies.push(proxy);
     }
     // 将新的代理数组赋值给group的proxies
-    group.proxies = newProxies
+    group.proxies = newProxies;
   }
 
   // 将clashConfig转换为yaml字符串并返回
-  return yaml.stringify(clashConfig)
-}
+  return yaml.stringify(clashConfig);
+};
 
 // 导出parse函数
-module.exports = { parse }
+module.exports = { parse };
