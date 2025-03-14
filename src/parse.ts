@@ -113,8 +113,9 @@ const parse: Clash.Parse = async (raw, { yaml, homeDir, axios }) => {
 
   // 如果 nameserver 存在，则添加两个 nameserver
   if (clashConfig.dns?.nameserver) {
-    clashConfig.dns.nameserver.push("223.5.5.5");
-    clashConfig.dns.nameserver.push("119.29.29.29");
+    // clashConfig.dns.nameserver.push("223.5.5.5");
+    // clashConfig.dns.nameserver.push("119.29.29.29");
+    clashConfig.dns.nameserver = ["223.5.5.5", "119.29.29.29"];
   }
 
   // 如果 fallback 存在，则添加三个 fallback

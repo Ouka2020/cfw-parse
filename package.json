@@ -3,22 +3,28 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "build": "cross-env NODE_ENV=production rollup -c",
-    "dev": "rollup -c"
+    "build": "vite build",
+    "dev": "vite",
+    "semantic-release": "semantic-release"
   },
   "author": "Ouka",
   "license": "GPL-3.0-OR-LATER",
   "devDependencies": {
-    "@rollup/plugin-node-resolve": "^16.0.1",
-    "@rollup/plugin-terser": "^0.4.4",
-    "@rollup/plugin-typescript": "^12.1.2",
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/git": "^10.0.1",
     "@types/node": "^22.13.10",
+    "@tsconfig/node22": "^22.0.0",
     "axios": "^1.8.3",
-    "cross-env": "^7.0.3",
-    "rollup": "^4.35.0",
-    "rollup-plugin-copy": "^3.5.0",
-    "tslib": "^2.8.1",
+    "rollup-plugin-node-externals": "^8.0.0",
+    "semantic-release": "^24.2.3",
     "typescript": "^5.8.2",
+    "vite": "^6.2.2",
+    "vite-plugin-static-copy": "^2.3.0",
     "yaml": "^2.7.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
   }
 }
