@@ -2,13 +2,13 @@
   "name": "cfw-parse",
   "private": true,
   "version": "1.0.0",
+  "author": "Ouka",
+  "license": "GPL-3.0-OR-LATER",
   "scripts": {
     "build": "vite build",
     "dev": "vite",
     "semantic-release": "semantic-release"
   },
-  "author": "Ouka",
-  "license": "GPL-3.0-OR-LATER",
   "devDependencies": {
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/git": "^10.0.1",
