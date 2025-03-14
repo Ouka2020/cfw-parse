@@ -1,5 +1,4 @@
 import fs from "fs/promises";
-import { Clash } from "./clash";
 
 // 定义一个异步函数，用于解析Top500BanList
 const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
@@ -110,6 +109,20 @@ const parse: Clash.Parse = async (raw, { yaml, homeDir, axios }) => {
     }
     // 将新的代理数组赋值给group的proxies
     group.proxies = newProxies;
+  }
+
+  // 如果 nameserver 存在，则添加两个 nameserver
+  if (clashConfig.dns?.nameserver) {
+    clashConfig.dns.nameserver.push("223.5.5.5");
+    clashConfig.dns.nameserver.push("119.29.29.29");
+  }
+
+  // 如果 fallback 存在，则添加三个 fallback
+  if (clashConfig.dns?.fallback) {
+    // clashConfig.dns.fallback.push("8.8.8.8");
+    // clashConfig.dns.fallback.push("8.8.4.4");
+    // clashConfig.dns.fallback.push("1.1.1.1");
+    clashConfig.dns.fallback = ["8.8.8.8", "8.8.4.4", "1.1.1.1"];
   }
 
   // 将clashConfig转换为yaml字符串并返回
