@@ -6,9 +6,13 @@ const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
   if (!fileData) return targetRules;
 
   // 将文件数据按行分割，并过滤掉空行和以#开头的行
-  const fileLines = fileData
-    .split(/\r?\n/g)
-    .filter((val) => val.length > 0 && !val.startsWith("#"));
+  const fileLines = Array.from(
+    new Set(
+      fileData
+        .split(/\r?\n/g)
+        .filter((val) => val.length > 0 && !val.startsWith("#")),
+    ),
+  );
   // 定义一个标记，用于标记是否开始读取规则
   let ruleMark = false;
   // 遍历文件内容
@@ -24,9 +28,10 @@ const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
       break;
     }
 
-    // 如果ruleMark为false或者行以"RULE-SET"开头，则跳过本次循环
+    // 如果ruleMark为false或者行以"RULE-SET"开头，则跳过
     if (!ruleMark || line.startsWith("RULE-SET")) continue;
 
+    // 规则异常的网站判断，并跳过
     // 删除包含 microsoft.com 的规则
     if (/domain.*,(?!location).*microsoft(?:store)?\.com,proxy/i.test(line))
       continue;
@@ -64,10 +69,14 @@ const parse: Clash.Parse = async (raw, { yaml, homeDir, axios }) => {
     await fs.access(customFile);
     // 读取自定义规则文件内容
     const fileData = await fs.readFile(customFile, { encoding: "utf-8" });
-    // 将文件内容按行分割，并过滤掉空行和以#开头的行
-    const fileLines = fileData
-      .split(/\r?\n/g)
-      .filter((val) => val.length > 0 && !val.startsWith("#"));
+    // 将文件内容按行分割，并过滤掉空行和以#开头的行，同时去重
+    const fileLines = Array.from(
+      new Set(
+        fileData
+          .split(/\r?\n/g)
+          .filter((val) => val.length > 0 && !val.startsWith("#")),
+      ),
+    );
     // 如果文件内容不为空，则将其赋值给clashConfig的rules属性
     if (fileLines) clashConfig.rules = fileLines;
   } catch {
