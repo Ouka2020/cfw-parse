@@ -28,10 +28,12 @@ const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
     if (!ruleMark || line.startsWith("RULE-SET")) continue;
 
     // 删除包含 microsoft.com 的规则
-    if (/domain.*,(?!location).*microsoft.com,proxy/i.test(line)) continue;
+    if (/domain.*,(?!location).*microsoft(?:store)?\.com,proxy/i.test(line))
+      continue;
 
-    // 删除包含 aliyun.com 的规则
-    if (/domain.*,aliyun.com,proxy/i.test(line)) continue;
+    // 删除包含 aliyun.com, gamealiyun.com, aliyuncs.com 的规则
+    if (/domain.*,.*(?:gamealiyun|aliyun|aliyuncs)\.com,proxy/i.test(line))
+      continue;
 
     // 如果行为"FINAL"，则将clashConfig的rules属性添加"MATCH,DIRECT"，并跳出循环
     if (line.startsWith("FINAL,")) {
