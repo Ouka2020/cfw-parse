@@ -1,5 +1,15 @@
 import fs from "fs/promises";
 
+const regexRules = [
+  // 删除包含 microsoft.com 的规则
+  /domain.*,(?!location).*microsoft(?:store)?\.com,proxy/i,
+
+  // 删除包含 aliyun.com, gamealiyun.com, aliyuncs.com 的规则
+  /domain.*,.*(?:gamealiyun|aliyun|aliyuncs)\.com,proxy/i,
+
+  // 删除包含 steampowered.com, steamstatic.com 的规则
+  /domain.*,.*(?:steampowered|steamstatic)\.com,proxy/i,
+];
 // 定义一个异步函数，用于解析Top500BanList
 const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
   // 如果没有传入文件数据，则直接返回目标规则
@@ -16,7 +26,7 @@ const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
   // 定义一个标记，用于标记是否开始读取规则
   let ruleMark = false;
   // 遍历文件内容
-  for (const line of fileLines) {
+  fileline: for (const line of fileLines) {
     // 如果行为"[Rule]"，则将标记置为true，并跳过
     if (line === "[Rule]") {
       ruleMark = true;
@@ -32,15 +42,11 @@ const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
     if (!ruleMark || line.startsWith("RULE-SET")) continue;
 
     // 规则异常的网站判断，并跳过
-    // 删除包含 microsoft.com 的规则
-    if (/domain.*,(?!location).*microsoft(?:store)?\.com,proxy/i.test(line))
-      continue;
+    for (const rule of regexRules) {
+      if (rule.test(line)) continue fileline;
+    }
 
-    // 删除包含 aliyun.com, gamealiyun.com, aliyuncs.com 的规则
-    if (/domain.*,.*(?:gamealiyun|aliyun|aliyuncs)\.com,proxy/i.test(line))
-      continue;
-
-    // 如果行为"FINAL"，则将clashConfig的rules属性添加"MATCH,DIRECT"，并跳出循环
+    // 如果行为"FINAL"，则规则添加"MATCH,DIRECT"，并跳出循环
     if (line.startsWith("FINAL,")) {
       targetRules.push("MATCH,DIRECT");
       break;
