@@ -1,7 +1,7 @@
 {
   "name": "cfw-parse",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Ouka",
   "license": "GPL-3.0-OR-LATER",
   "scripts": {
