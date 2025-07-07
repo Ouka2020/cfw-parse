@@ -8,7 +8,7 @@ const regexRules = [
   /domain.*,.*(?:gamealiyun|aliyun|aliyuncs)\.com,proxy/i,
 
   // 删除包含 steampowered.com, steamstatic.com 的规则
-  /domain.*,.*(?:steampowered|steamstatic)\.com,proxy/i,
+  /domain.*,.*(?:steampowered|steamstatic|steamcommunity)\.com,proxy/i,
 ];
 // 定义一个异步函数，用于解析Top500BanList
 const parseTop500BanList = async (targetRules: string[], fileData?: string) => {
