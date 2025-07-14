@@ -6,25 +6,22 @@
   "license": "GPL-3.0-OR-LATER",
   "scripts": {
     "build": "vite build",
-    "dev": "vite",
-    "semantic-release": "semantic-release"
+    "dev": "tsx watch --include src/* --include %USERPROFILE%/.config/clash/custom_rules.yaml startup.ts",
+    "semantic-release": "semantic-release",
+    "reinstall": "rmdir /s /q node_modules && pnpm install"
   },
   "devDependencies": {
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/git": "^10.0.1",
     "@tsconfig/node22": "^22.0.2",
-    "@types/node": "^22.16.0",
+    "@types/node": "^22.16.3",
     "axios": "^1.10.0",
     "rollup-plugin-node-externals": "^8.0.1",
-    "semantic-release": "^24.2.6",
+    "semantic-release": "^24.2.7",
+    "tsx": "^4.20.3",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5",
-    "vite-plugin-static-copy": "^3.1.0",
+    "vite": "^7.0.4",
+    "vite-plugin-static-copy": "^3.1.1",
     "yaml": "^2.8.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
   }
 }
