@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/Ouka2020/cfw-parse/compare/v1.0.0...v1.1.0) (2025-07-07)
+
+
+### Features
+
+* **parse:** 更新域名规则以包含 steamcommunity.com ([fcefd57](https://github.com/Ouka2020/cfw-parse/commit/fcefd573dba415cfd79d6783fac5a6ea041f898b))
+
 # 1.0.0 (2025-03-14)
 
 
