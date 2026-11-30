@@ -1,27 +1,28 @@
 {
-  "name": "cfw-parse",
-  "private": true,
-  "version": "1.0.0",
   "author": "Ouka",
-  "license": "GPL-3.0-OR-LATER",
-  "scripts": {
-    "build": "vite build",
-    "dev": "tsx watch --include src/* --include %USERPROFILE%/.config/clash/custom_rules.yaml startup.ts",
-    "semantic-release": "semantic-release",
-    "reinstall": "rmdir /s /q node_modules && pnpm install"
-  },
   "devDependencies": {
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/git": "^10.0.1",
-    "@tsconfig/node22": "^22.0.2",
-    "@types/node": "^22.16.3",
-    "axios": "^1.10.0",
-    "rollup-plugin-node-externals": "^8.0.1",
-    "semantic-release": "^24.2.7",
-    "tsx": "^4.20.3",
-    "typescript": "^5.8.3",
-    "vite": "^7.0.4",
-    "vite-plugin-static-copy": "^3.1.1",
-    "yaml": "^2.8.0"
-  }
+    "@types/node": "^26.6.11",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "semantic-release": "^24.2.9",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0",
+    "vite-plugin-static-copy": "^4.1.1",
+    "yaml": "^2.9.1"
+  },
+  "license": "GPL-3.0-OR-LATER",
+  "name": "cfw-parse",
+  "private": true,
+  "scripts": {
+    "build": "vite build",
+    "dev": "tsx watch --include src/*.ts startup.ts",
+    "reinstall": "rmdir /s /q node_modules && pnpm install",
+    "semantic-release": "semantic-release"
+  },
+  "type": "module",
+  "version": "1.0.0"
 }

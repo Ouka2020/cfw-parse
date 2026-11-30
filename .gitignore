@@ -8,3 +8,6 @@ package-lock.json
 yarn.lock
 .yarnrc
 yarn-error.log
+.env
+.env.prod
+.env.dev
