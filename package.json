@@ -1,6 +1,5 @@
 {
   "author": "Ouka",
-  "author": "Ouka",
   "devDependencies": {
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/git": "^10.0.1",
@@ -16,7 +15,6 @@
     "yaml": "^2.9.1"
   },
   "license": "GPL-3.0-OR-LATER",
-  "license": "GPL-3.0-OR-LATER",
   "name": "cfw-parse",
   "private": true,
   "scripts": {
@@ -26,6 +24,5 @@
     "semantic-release": "semantic-release"
   },
   "type": "module",
-  "version": "1.0.0",
   "version": "1.1.0"
 }
