@@ -1,0 +1,27 @@
+# startup.ts 的运行期参数
+
+# Clash Verge Rev 的主配置文件名，位于其数据目录内
+config-file: clash-verge.yaml
+
+# geosite.dat 由 mihomo 内核维护，与主配置同目录
+geosite-file: geosite.dat
+
+# 启动时展示的规则条数
+display-rules: 20
+
+# 域名匹配测试列表
+test-domains:
+  - mendeley.com
+  - visualstudio.com
+  - x.com
+  - www.baidu.com
+  - google.com
+
+# 规则类型，需与 verge-parse.ts 中书写的规则一致
+rule-types:
+  # 域名列表在 geosite.dat 中，需要查表匹配
+  geosite: GEOSITE
+  match: MATCH
+  domain: DOMAIN
+  domain-suffix: DOMAIN-SUFFIX
+  domain-keyword: DOMAIN-KEYWORD

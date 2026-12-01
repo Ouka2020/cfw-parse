@@ -1,29 +1,22 @@
-import { readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
-import { main, PROXY_RULE_PREFIXES } from "./src/verge-parse";
-import { loadEnv } from "vite";
+import { main, PROXY_RULE_PREFIXES, REJECT_RULES } from "./src/verge-parse";
+import { matchGeositeGroup, readGeositeGroups, type GeositeGroups } from "./src/geosite";
+import { homedir } from "node:os";
 
-const CONFIG_FILE_NAME = "clash-verge.yaml";
+/** 运行期参数，与 startup.ts 同目录 */
+const SETTING_FILE = join(dirname(fileURLToPath(import.meta.url)), "setting.yaml");
+const setting = parse(readFileSync(SETTING_FILE, "utf-8")) as Setting.Config;
 
-// loadEnv 默认只返回 VITE_ 前缀的变量，第三个参数传 "" 以加载全部变量
-const env = loadEnv("dev", process.cwd(), "");
-
-/** CONFIG_FILE_PATH 可指向配置文件或所在目录，统一解析成完整文件路径 */
-function resolveConfigFile(envPath: string): string {
-  try {
-    return statSync(envPath).isDirectory() ? join(envPath, CONFIG_FILE_NAME) : envPath;
-  } catch {
-    // 路径不存在时原样返回，由读取阶段给出明确报错
-    return envPath;
-  }
-}
-
-const CONFIG_FILE = resolveConfigFile(env.CONFIG_FILE_PATH);
-const DISPLAY_RULES = 50;
-const TEST_DOMAIN_LIST = ["mendeley.com", "microsoft.com", "x.com", "www.baidu.com", "google.com"];
-
-console.log("config file:", CONFIG_FILE);
+/** Clash Verge Rev 的数据目录，位置固定 */
+const CVR_PATH = `${homedir()}\\AppData\\Roaming\\io.github.clash-verge-rev.clash-verge-rev`;
+const CONFIG_FILE = join(CVR_PATH, setting["config-file"]);
+const GEOSITE_FILE = join(CVR_PATH, setting["geosite-file"]);
+const DISPLAY_RULES = setting["display-rules"];
+const TEST_DOMAIN_LIST = setting["test-domains"];
+const RULE_TYPES = setting["rule-types"];
 
 try {
   console.log("starting...");
@@ -45,9 +38,11 @@ try {
   console.log(`first ${DISPLAY_RULES} rules:`, rules.slice(0, DISPLAY_RULES));
 
   console.log(`\ndomain test:`);
-  // 用 includes 直接匹配，避免每次过滤都编译正则
+
+  // GEOSITE 分组缺失时规则永不命中，解析前先加载规则引用的分组并校验
+  const geosite = loadGeositeGroups([...REJECT_RULES, ...PROXY_RULE_PREFIXES]);
   for (const domain of TEST_DOMAIN_LIST) {
-    matchTest(domain, rules);
+    matchTest(domain, rules, geosite);
   }
 
   console.log("done.");
@@ -55,7 +50,62 @@ try {
   console.error(error instanceof Error ? error.message : error);
 }
 
-function matchTest(domain: string, rules: string[]) {
-  const result = rules.filter((rule) => rule.includes(domain));
-  console.log(` * "${domain}" match`, result.length > 0 ? result : [rules[rules.length - 1]]);
+/** 按 mihomo 的规则顺序输出第一条命中的规则 */
+function matchTest(domain: string, rules: string[], geosite: GeositeGroups) {
+  const normalized = domain.toLowerCase();
+  const index = rules.findIndex((rule) => isRuleMatched(rule, normalized, geosite));
+  console.log(` * "${domain}" match`, index < 0 ? "None" : rules[index]);
+}
+
+/**
+ * 判断域名是否命中规则，未实现的规则类型按不命中处理
+ *
+ * GEOSITE 的域名在 geosite.dat 中，必须查表匹配，无法用 includes 近似
+ */
+function isRuleMatched(rule: string, domain: string, geosite: GeositeGroups): boolean {
+  const [type, payload] = rule.split(",");
+
+  switch (type) {
+    case RULE_TYPES.match:
+      return true;
+    case RULE_TYPES.domain:
+      return domain === payload;
+    case RULE_TYPES["domain-suffix"]:
+      return domain === payload || domain.endsWith(`.${payload}`);
+    case RULE_TYPES["domain-keyword"]:
+      return domain.includes(payload);
+    case RULE_TYPES.geosite:
+      return matchGeositeGroup(geosite, payload, domain);
+    default:
+      return false;
+  }
+}
+
+/** 取出规则引用的 GEOSITE 分组名，非 GEOSITE 规则返回 undefined */
+function geositeGroupOf(rule: string): string | undefined {
+  const [type, group] = rule.split(",");
+  return type === RULE_TYPES.geosite ? group : undefined;
+}
+
+/**
+ * 加载规则引用的 GEOSITE 分组，分组不存在时提示并退出
+ *
+ * mihomo 匹配分组名与域名时忽略大小写，这里统一按小写保存
+ */
+function loadGeositeGroups(rules: readonly string[]): GeositeGroups {
+  const wanted = new Set<string>();
+  for (const rule of rules) {
+    const group = geositeGroupOf(rule);
+    if (group) wanted.add(group.toLowerCase());
+  }
+
+  const groups = readGeositeGroups(readFileSync(GEOSITE_FILE), wanted);
+  const missing = [...wanted].filter((group) => !groups.has(group));
+
+  if (missing.length > 0) {
+    console.log("geosite.dat 没有以下分组:", missing);
+    process.exit(1);
+  }
+
+  return groups;
 }

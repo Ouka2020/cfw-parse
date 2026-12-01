@@ -11,3 +11,7 @@ yarn-error.log
 .env
 .env.prod
 .env.dev
+*.yaml
+
+# startup.ts 的运行期参数，需要入库
+!setting.yaml

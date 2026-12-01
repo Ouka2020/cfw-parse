@@ -12,6 +12,7 @@
         "./src/*"
       ]
     },
+    "resolveJsonModule": true,
     "target": "es2023",
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "types": [
@@ -23,7 +24,7 @@
   ],
   "include": [
     "startup.ts",
-    "env.d.ts",
-    "src/**/*.ts"
+    "src/**/*.ts",
+    "setting.d.ts"
   ]
 }
