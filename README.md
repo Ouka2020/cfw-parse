@@ -22,7 +22,7 @@ Clash Verge Rev / mihomo 的「配置处理脚本」（Profile Script）。
 
 ## 环境要求
 
-- Node.js 26+（`devEngines.runtime` 要求 `^26.0.0`；`startup.ts` 依赖 `module.registerHooks`）
+- Node.js 26 LTS（`devEngines.runtime` 要求 `^26.0.0`；`startup.ts` 依赖 `module.registerHooks`）
 - pnpm 12+
 
 ## 快速开始
