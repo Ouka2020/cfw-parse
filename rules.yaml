@@ -1,0 +1,33 @@
+# 内置规则清单
+#
+# startup.ts 启动时校验 proxy 前缀唯一性，出现重复直接终止执行
+
+# 固定走 REJECT 的规则，与策略组无关
+reject:
+  - GEOSITE,category-ads-all,REJECT
+
+# 需要走代理的规则前缀 (不含目标策略组)
+proxy:
+  - GEOSITE,microsoft-dev
+  - DOMAIN-SUFFIX,unjs.io
+  - DOMAIN-SUFFIX,ghostery.com
+  - DOMAIN-SUFFIX,fluentvalidation.net
+  - GEOSITE,CATEGORY-PT
+  - GEOSITE,wikimedia
+  - GEOSITE,V2RAY
+  - DOMAIN-SUFFIX,hibitsoft.ir
+  - GEOSITE,jsdelivr
+  - GEOSITE,facebook
+  - DOMAIN-SUFFIX,xnview.com
+  - DOMAIN-SUFFIX,typora.io
+  - DOMAIN-SUFFIX,nextjs.org
+  - DOMAIN-SUFFIX,nuxt.com
+  - DOMAIN-SUFFIX,openstreetmap.org
+  - GEOSITE,reddit
+  - DOMAIN-SUFFIX,greasyfork.org
+  - GEOSITE,medium
+  - GEOSITE,twitter
+  - GEOSITE,github
+  - DOMAIN-SUFFIX,metacubex.one
+  - GEOSITE,google
+  - GEOSITE,telegram

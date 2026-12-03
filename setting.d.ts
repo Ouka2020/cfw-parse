@@ -8,7 +8,7 @@
 declare namespace Setting {
   /** 参与匹配测试的规则类型 */
   interface RuleTypes {
-    /** 域名列表存放在 geosite.dat 中 */
+    /** 域名列表存放在 domain-list-community 数据目录中 */
     geosite: string;
     /** 兜底规则，匹配全部流量 */
     match: string;
@@ -24,8 +24,10 @@ declare namespace Setting {
   interface Config {
     /** 主配置文件名，位于固定的 Clash Verge Rev 数据目录 */
     "config-file": string;
-    /** geosite.dat 文件名 */
-    "geosite-file": string;
+    /** GEOSITE 数据源仓库地址 */
+    "geosite-repo": string;
+    /** 数据源仓库的本地克隆目录，只检出 data 目录 */
+    "geosite-dir": string;
     /** 启动时展示的规则条数 */
     "display-rules": number;
     /** 域名匹配测试列表 */

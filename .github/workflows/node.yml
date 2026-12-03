@@ -13,22 +13,12 @@ jobs:
     permissions:
       contents: write
 
-    strategy:
-      matrix:
-        node-version: [22]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
     steps:
-      - uses: actions/checkout@v4
-      - name: Use pnpm setup
-        uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v6
+      - uses: pnpm/setup@v3
         with:
-          version: 10
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: "pnpm"
+          version: ^12.0.0
+          cache: true
       - run: pnpm install
       - name: release
         run: pnpm run semantic-release

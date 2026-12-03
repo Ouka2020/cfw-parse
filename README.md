@@ -8,18 +8,22 @@ Clash Verge Rev / mihomo 的「配置处理脚本」（Profile Script）。
 
 订阅配置进入 `main(config, profileName)` 后会做以下处理：
 
-| 处理         | 说明                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------- |
-| 移除废弃字段 | 删除 `global-client-fingerprint`（mihomo 已弃用）                                                       |
-| 过滤节点     | 剔除 `hysteria2` 节点，以及机场用来展示流量/到期信息的伪节点（名称含 `剩余流量`、`套餐到期`）           |
-| 重建策略组   | 所有节点合并为一个以 profile 名命名的 `url-test` 组                                                     |
-| 替换规则     | 使用内置规则列表替换订阅自带规则：4 条 `REJECT` + 62 条域名规则 + 33 条 `IP-CIDR` 规则 + `MATCH,DIRECT` |
-| 规则自检     | `startup.ts` 启动时检查规则前缀是否有重复，有重复直接终止执行                                           |
+| 处理         | 说明                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| 移除废弃字段 | 删除 `global-client-fingerprint`（mihomo 已弃用）                                             |
+| 过滤节点     | 剔除 `hysteria2` 节点，以及机场用来展示流量/到期信息的伪节点（名称含 `剩余流量`、`套餐到期`） |
+| 重建策略组   | 所有节点合并为一个以 profile 名命名的 `url-test` 组                                           |
+| 替换规则     | 用内置规则清单替换订阅自带规则：`REJECT` 规则 + 策略组规则前缀 + `MATCH,DIRECT`               |
+
+`pnpm dev` 在调用 `main` 之前还会完成数据准备与自检：
+
+- GEOSITE 数据：同步 v2fly/domain-list-community
+- 规则自检：校验规则前缀唯一性与 GEOSITE 分组存在性，异常直接终止执行
 
 ## 环境要求
 
-- Node.js 20.19+（推荐 22 LTS 及以上）
-- pnpm
+- Node.js 24 LTS（及以上，`startup.ts` 依赖 `module.registerHooks`）
+- pnpm 12+
 
 ## 快速开始
 
@@ -27,29 +31,37 @@ Clash Verge Rev / mihomo 的「配置处理脚本」（Profile Script）。
 # 安装依赖
 pnpm install
 
-# 配置本地测试使用的 Verge 配置文件路径（可选，不配置则使用默认目录）
-# .env.dev
-CONFIG_FILE_PATH=c:/Users/{username}/AppData/Roaming/io.github.clash-verge-rev.clash-verge-rev/clash-verge.yaml
-
-# 开发调试：监听 src 变化，用配置文件跑一遍脚本并输出规则匹配结果
+# 开发调试：同步 GEOSITE 数据，用本地配置跑一遍脚本并输出规则匹配结果
 pnpm dev
 
 # 生产构建：输出 dist/verge-parse.min.js，并自动复制到 Verge profiles 目录
 pnpm build
 ```
 
-`CONFIG_FILE_PATH` 既可以指向配置文件，也可以指向 Verge 配置目录（自动拼接 `clash-verge.yaml`）；未设置时回退到默认目录 `%APPDATA%\io.github.clash-verge-rev.clash-verge-rev\clash-verge.yaml`。
+运行参数在根目录 `setting.yaml` 中配置：`config-file` 为 Verge 数据目录内的主配置文件名；`geosite-repo` 为 GEOSITE 数据源仓库，`geosite-dir` 为其本地克隆目录；`display-rules` 为打印的规则条数；`test-domains` 为逐条测试的域名列表；`rule-types` 为规则类型名映射，需与 `src/verge-parse.ts` 中书写的规则一致。
+
+`pnpm dev` 会监听 `src/*.ts`、`runner.ts`、`rules.yaml` 与 `setting.yaml`，改动后自动重跑。
 
 ## 目录结构
 
 ```text
 .
 ├── src/
-│   ├── verge-parse.ts      # 脚本入口：main(config, profileName) 与规则定义
+│   ├── verge-parse.ts      # 脚本入口：main(config, profileName)、节点过滤与规则构建
+│   ├── geosite.ts          # GEOSITE 数据源同步、规则组加载与域名匹配
 │   └── clash-meta.d.ts     # mihomo 配置类型 (ClashMeta.*)
-├── startup.ts              # 本地调试入口：读取配置 -> 执行 main -> 打印结果
+├── startup.ts              # pnpm dev 入口：注册 YAML 加载钩子后执行 runner
+├── runner.ts               # 本地调试：同步数据源 -> 校验分组 -> 读取配置 -> 打印匹配结果
+├── rules.d.ts              # 规则清单 (rules.yaml) 类型定义
+├── rules.yaml              # 内置规则清单（reject 与 proxy）
+├── setting.yaml            # 调试运行期参数
+├── setting.d.ts            # 运行期参数 (setting.yaml) 类型定义
+├── geosite/                # domain-list-community 稀疏克隆（仅 data 目录，不入库）
 ├── profile.d.ts            # Clash Verge profiles.yaml 类型 (ClashVerge.*)
 ├── vite.config.ts          # 构建配置：剥离 export、自动部署到 Verge
+├── .github/
+│   ├── workflows/node.yml  # push main：安装依赖并执行 semantic-release
+│   └── dependabot.yml      # 每周检查 GitHub Actions 依赖更新
 └── dist/                   # 构建产物
 ```
 
@@ -58,21 +70,29 @@ pnpm build
 产物为 `dist/verge-parse.min.js`，需要满足 Verge 以普通脚本执行的要求：
 
 - 只暴露全局函数 `main(config, profileName)`，源码中的 `export` 语句在构建阶段被剥离
-- 关闭标识符压缩（`mangle: false`），保证函数名与参数名保持原始写法
-- 生产构建自动 `dropConsole`
+- 关闭标识符压缩，保证函数名与参数名保持原始写法
+- 生产构建移除 `console` 调用
 
-构建完成后，`vite-plugin-static-copy` 会读取 Verge 的 `profiles.yaml`，把产物按当前订阅所引用的 script 文件名复制进 profiles 目录，实现「构建即部署」。
+构建完成后，会读取 Verge 的 `profiles.yaml` 当前 profile，把产物按当前订阅所引用的 script 文件名复制进 profiles 目录，实现「构建即部署」。
 
 ## 开发说明
 
-- 规则列表在 `src/verge-parse.ts` 中维护，`PROXY_RULE_PREFIXES` 为静态去重列表，新增规则时需自行确认不重复
+- 规则清单在 `rules.yaml` 中维护（`reject` 与 `proxy`），`runner.ts` 启动时校验 proxy 前缀唯一性，重复直接终止执行；构建期由 `unplugin-yaml` 内联进产物，开发期由 `startup.ts` 注册的 Node 加载钩子解析
+- GEOSITE 分组来自 v2fly/domain-list-community：文件名即分组名，文件存在即分组可用，规则引用的分组缺失时警告并退出；删除该目录可重新克隆
+- 规则文件支持 `full:`、`domain:`（省略前缀同此）、`keyword:`、`regexp:` 与 `include:`，`include:` 可附带 `@attribute` / `@-attribute` 做条目筛选；`ext:` 引用外部数据源，无法在本地展开，会被忽略
 - 修改后建议执行类型检查：
 
 ```bash
 node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit
 ```
 
-- 调试脚本 `startup.ts` 会对 `TEST_DOMAIN_LIST` 中的域名逐条输出命中的规则，便于确认分流结果
+- 调试入口 `startup.ts` 执行 `runner.ts`，对 `setting.yaml` 中 `test-domains` 的域名逐条输出命中的规则，便于确认分流结果
+
+## 持续集成与发布
+
+- 推送 `main` 触发 [Node.js CI](.github/workflows/node.yml)：安装依赖后执行 `pnpm run semantic-release`，需要仓库 Secrets 中的 `GH_TOKEN`（具备推送权限）
+- 版本号与更新日志由 semantic-release 依据 Conventional Commits 自动生成：只创建 GitHub Release（`npmPublish: false`），并回写 `CHANGELOG.md` 与 `package.json`
+- Dependabot 每周一检查 `github-actions` 生态依赖并提交 PR；手动触发可打开仓库 Insights → Dependency graph → Dependabot → `Check for updates`（或 Settings → Code security → Dependabot），向 `.github/dependabot.yml` 推送任意改动也会触发一次检查
 
 ## License
 

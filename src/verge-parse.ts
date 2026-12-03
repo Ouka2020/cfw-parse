@@ -1,16 +1,16 @@
-import rules from "./rules.json";
+import rules from "../rules.yaml";
 
 export { main, PROXY_RULE_PREFIXES, REJECT_RULES };
 
 /** 固定走 REJECT 的规则，与策略组无关 */
-const REJECT_RULES: readonly string[] = rules.rejectRules;
+const REJECT_RULES: readonly string[] = rules.reject;
 
 /**
  * 需要走代理的规则前缀 (不含目标策略组)
  *
  * 手工去重，模块加载时只构建一次，避免重复规则在匹配阶段被重复遍历
  */
-const PROXY_RULE_PREFIXES: readonly string[] = rules.proxyRulePrefixes;
+const PROXY_RULE_PREFIXES: readonly string[] = rules.proxy;
 
 /** 根据策略组名生成完整规则列表，只有策略组名是变量 */
 function buildRules(proxyGroup: string): string[] {

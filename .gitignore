@@ -1,6 +1,7 @@
 # dirs
 .idea
 dist
+geosite
 node_modules
 
 # files
@@ -13,5 +14,6 @@ yarn-error.log
 .env.dev
 *.yaml
 
-# startup.ts 的运行期参数，需要入库
+# startup.ts 的运行期参数与规则清单，需要入库
+!rules.yaml
 !setting.yaml

@@ -1,14 +1,20 @@
 /**
- * geosite.dat (v2fly 格式) 的解析与域名匹配
+ * GEOSITE 规则组 (v2fly domain-list-community) 的加载与域名匹配
  *
- * 数据为 protobuf 编码:
+ * 数据源仓库的 data 目录中，文件名即分组名，内容为每行一条规则:
  *
- * GeoSite { repeated Rule rule = 1 }
+ * domain:example.com   匹配域名本身及其子域名 (省略前缀时行为相同)
+ * full:example.com     仅匹配域名本身
+ * keyword:example      域名包含关键字
+ * regexp:^ad\d+\.      正则匹配
+ * include:other        引入其他分组的条目，可附带 @attribute 筛选
  *
- * Rule { string domain = 1; repeated Domain domain_object = 2 }
- *
- * Domain { Type type = 1; string domain = 2 }
+ * # 起为注释，可出现在行内；行尾的 @attribute 标记只在 include 筛选时生效
  */
+
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 /** geosite 单个域名条目的匹配函数，入参为小写域名 */
 type GeositeMatcher = (domain: string) => boolean;
@@ -16,43 +22,87 @@ type GeositeMatcher = (domain: string) => boolean;
 /** 分组名 (小写) 到该分组全部域名匹配函数的映射 */
 export type GeositeGroups = Map<string, GeositeMatcher[]>;
 
-/** 各消息的 protobuf 字段号 */
-const GEOSITE_RULE_FIELD = 1;
-const GEOSITE_GROUP_NAME_FIELD = 1;
-const GEOSITE_DOMAINS_FIELD = 2;
-const DOMAIN_TYPE_FIELD = 1;
-const DOMAIN_VALUE_FIELD = 2;
-/** Domain.type 的取值，对应列表中的 full: / regexp: / keyword: / domain: 前缀，type 省略时为 Plain */
-const DOMAIN_TYPE_PLAIN = 0;
-const DOMAIN_TYPE_REGEX = 1;
-const DOMAIN_TYPE_KEYWORD = 3;
-/** 用到的 protobuf wire type */
-const WIRE_TYPE_VARINT = 0;
-const WIRE_TYPE_LENGTH_DELIMITED = 2;
+/** 带 @attribute 标记的域名条目，include 时按标记筛选 */
+interface GeositeEntry {
+  match: GeositeMatcher;
+  attributes: ReadonlySet<string>;
+}
+
+/** include 的筛选条件，@-attribute 记入 excluded */
+interface GeositeFilters {
+  required: readonly string[];
+  excluded: readonly string[];
+}
+
+/** 分组名 (小写) 到解析结果的缓存，多个分组引用同一文件时只解析一次 */
+type GeositeCache = Map<string, GeositeEntry[]>;
+
+/** 规则行的类型前缀 */
+const FULL_PREFIX = "full:";
+const DOMAIN_PREFIX = "domain:";
+const KEYWORD_PREFIX = "keyword:";
+const REGEXP_PREFIX = "regexp:";
+const INCLUDE_PREFIX = "include:";
+/** 引用外部数据源，内容不在 data 目录中，无法处理 */
+const EXT_PREFIX = "ext:";
+/** 属性标记及其排除写法 (@-)，用于 include 筛选 */
+const ATTRIBUTE_MARK = "@";
+const EXCLUDED_ATTRIBUTE_MARK = "@-";
+/** 无属性的条目共享同一个空集合 */
+const NO_ATTRIBUTES: ReadonlySet<string> = new Set();
+
+/** 只检出 data 目录的稀疏模式，non-cone 不会带出仓库根目录的文件 */
+const SPARSE_CHECKOUT_ARGS = ["sparse-checkout", "set", "--no-cone", "/data/"] as const;
+/** 克隆完整性标记，data 目录中的常规文件存在即视为已完整检出 */
+const GEOSITE_MARKER = join("data", "0x0");
 
 /**
- * 读取 geosite.dat 中 wanted 内的分组，返回 分组名 (小写) -> 域名匹配函数
+ * 同步规则组仓库：已检出 data 目录时拉取更新，否则稀疏克隆
  *
- * 未被引用的分组只读分组名，避开了体积很大的域名条目解析
+ * 删除目录即可重新克隆
  */
-export function readGeositeGroups(data: Buffer, wanted: ReadonlySet<string>): GeositeGroups {
+export function ensureGeositeRepo(repo: string, dir: string): void {
+  if (existsSync(join(dir, GEOSITE_MARKER))) {
+    updateGeositeRepo(dir);
+    return;
+  }
+
+  if (existsSync(join(dir, ".git"))) {
+    // 上次检出中断导致 data 目录不完整，重新检出后再拉取更新
+    execFileSync("git", ["-C", dir, ...SPARSE_CHECKOUT_ARGS], { stdio: "inherit" });
+    updateGeositeRepo(dir);
+    return;
+  }
+
+  console.log(`cloning ${repo} (sparse, data only) ...`);
+  execFileSync("git", ["clone", "--depth", "1", "--filter=blob:none", "--sparse", repo, dir], {
+    stdio: "inherit",
+  });
+  execFileSync("git", ["-C", dir, ...SPARSE_CHECKOUT_ARGS], { stdio: "inherit" });
+}
+
+/** 拉取最新数据，仅允许快进，历史被改写等异常直接报错 */
+function updateGeositeRepo(dir: string): void {
+  execFileSync("git", ["-C", dir, "pull", "--ff-only"], { stdio: "inherit" });
+}
+
+/**
+ * 读取 data 目录下 wanted 内的分组，返回 分组名 (小写) -> 域名匹配函数
+ *
+ * 文件名存在即分组可用，缺失的分组不会出现在返回值中
+ */
+export function readGeositeGroups(dataDir: string, wanted: ReadonlySet<string>): GeositeGroups {
+  const files = listGeositeFiles(dataDir);
+  const cache: GeositeCache = new Map();
   const groups: GeositeGroups = new Map();
 
-  for (const [field, , rule] of readProtoFields(data)) {
-    // 只关心 GeoSite.rule = 1
-    if (field !== GEOSITE_RULE_FIELD) continue;
-
-    const name = readGeositeGroupName(rule);
-    if (name === undefined) continue;
-
-    const group = name.toLowerCase();
-    if (!wanted.has(group)) continue;
-
-    // 同一分组可能拆成多条 Rule，合并其域名条目
-    const matchers = readGeositeMatchers(rule);
-    const existing = groups.get(group);
-    if (existing) existing.push(...matchers);
-    else groups.set(group, matchers);
+  for (const group of wanted) {
+    const entries = readGeositeGroup(group, files, cache, new Set());
+    if (entries !== undefined)
+      groups.set(
+        group,
+        entries.map((entry) => entry.match),
+      );
   }
 
   return groups;
@@ -64,98 +114,120 @@ export function matchGeositeGroup(groups: GeositeGroups, group: string, domain: 
   return matchers !== undefined && matchers.some((match) => match(domain));
 }
 
-/** 读取 protobuf varint，返回 [数值, 下一个字节的偏移] */
-function readVarint(data: Buffer, offset: number): readonly [number, number] {
-  let value = 0;
-  let shift = 0;
-  let byte: number;
+/** data 目录下的文件名 (小写) 到文件路径的映射 */
+function listGeositeFiles(dataDir: string): Map<string, string> {
+  const files = new Map<string, string>();
 
-  do {
-    byte = data[offset++];
-    value += (byte & 0x7f) * 2 ** shift;
-    shift += 7;
-  } while (byte & 0x80);
+  for (const name of readdirSync(dataDir)) {
+    files.set(name.toLowerCase(), join(dataDir, name));
+  }
 
-  return [value, offset];
+  return files;
 }
 
-/**
- * 遍历 protobuf 消息的字段，产出 [字段号, wire type, 字段原始内容]
- *
- * geosite.dat 只使用 varint 与长度分隔两种编码，其余 wire type 视为格式异常
- */
-function* readProtoFields(data: Buffer): Generator<readonly [number, number, Buffer]> {
-  let offset = 0;
+/** 解析分组文件，include 引用的分组递归展开并按属性筛选，缺失或循环引用时跳过 */
+function readGeositeGroup(
+  group: string,
+  files: ReadonlyMap<string, string>,
+  cache: GeositeCache,
+  visiting: ReadonlySet<string>,
+): GeositeEntry[] | undefined {
+  const cached = cache.get(group);
+  if (cached !== undefined) return cached;
 
-  while (offset < data.length) {
-    let key: number;
-    [key, offset] = readVarint(data, offset);
-    const field = key >>> 3;
-    const wireType = key & 7;
-    let start: number;
+  const file = files.get(group);
+  if (file === undefined || visiting.has(group)) return undefined;
 
-    if (wireType === WIRE_TYPE_VARINT) {
-      start = offset;
-      [, offset] = readVarint(data, offset);
-    } else if (wireType === WIRE_TYPE_LENGTH_DELIMITED) {
-      // 内容不含长度前缀，否则嵌套消息会解析错位
-      let length: number;
-      [length, offset] = readVarint(data, offset);
-      start = offset;
-      offset += length;
-    } else {
-      throw new Error(`geosite.dat 存在无法解析的字段 (wire type ${wireType})`);
+  const nested = new Set(visiting).add(group);
+  const entries: GeositeEntry[] = [];
+
+  for (const line of readFileSync(file, "utf-8").split(/\r?\n/)) {
+    // # 起为注释，可能出现在行内
+    const content = line.split("#", 1)[0].trim();
+    if (content === "") continue;
+
+    const tokens = content.split(/\s+/);
+    const rule = tokens[0];
+
+    if (rule.startsWith(EXT_PREFIX)) continue;
+
+    if (rule.startsWith(INCLUDE_PREFIX)) {
+      const name = rule.slice(INCLUDE_PREFIX.length).toLowerCase();
+      const filters = readGeositeFilters(tokens.slice(1));
+      const included = readGeositeGroup(name, files, cache, nested);
+      if (included === undefined) continue;
+
+      for (const entry of included) {
+        if (isGeositeEntryIncluded(entry, filters)) entries.push(entry);
+      }
+      continue;
     }
 
-    yield [field, wireType, data.subarray(start, offset)];
-  }
-}
-
-/** 取出 Rule 的分组名 (Rule.domain = 1)，proto3 会省略空字符串字段 */
-function readGeositeGroupName(rule: Buffer): string | undefined {
-  for (const [field, , payload] of readProtoFields(rule)) {
-    if (field === GEOSITE_GROUP_NAME_FIELD) return payload.toString("utf-8");
+    entries.push({
+      match: toGeositeMatcher(rule),
+      attributes: readGeositeAttributes(tokens.slice(1)),
+    });
   }
 
-  return undefined;
+  cache.set(group, entries);
+  return entries;
 }
 
-/** 将 Rule 的域名条目 (Rule.domain_object = 2) 转成匹配函数 */
-function readGeositeMatchers(rule: Buffer): GeositeMatcher[] {
-  const matchers: GeositeMatcher[] = [];
+/** 解析 include 行上的筛选条件 */
+function readGeositeFilters(tokens: readonly string[]): GeositeFilters {
+  const required: string[] = [];
+  const excluded: string[] = [];
 
-  for (const [field, , payload] of readProtoFields(rule)) {
-    if (field === GEOSITE_DOMAINS_FIELD) matchers.push(readGeositeMatcher(payload));
-  }
-
-  return matchers;
-}
-
-/** 按 Domain { type = 1, domain = 2 } 生成匹配函数 */
-function readGeositeMatcher(entry: Buffer): GeositeMatcher {
-  let type = DOMAIN_TYPE_PLAIN;
-  let value = "";
-
-  for (const [field, wireType, payload] of readProtoFields(entry)) {
-    if (field === DOMAIN_TYPE_FIELD && wireType === WIRE_TYPE_VARINT) {
-      type = readVarint(payload, 0)[0];
-    } else if (field === DOMAIN_VALUE_FIELD) {
-      value = payload.toString("utf-8").toLowerCase();
+  for (const token of tokens) {
+    if (token.startsWith(EXCLUDED_ATTRIBUTE_MARK)) {
+      excluded.push(token.slice(EXCLUDED_ATTRIBUTE_MARK.length));
+    } else if (token.startsWith(ATTRIBUTE_MARK)) {
+      required.push(token.slice(ATTRIBUTE_MARK.length));
     }
   }
 
-  switch (type) {
-    case DOMAIN_TYPE_REGEX: {
-      const pattern = new RegExp(value);
-      return (domain) => pattern.test(domain);
+  return { required, excluded };
+}
+
+/** 条目是否满足 include 的属性筛选，无条件时引入全部条目 */
+function isGeositeEntryIncluded(entry: GeositeEntry, filters: GeositeFilters): boolean {
+  return (
+    filters.required.every((attribute) => entry.attributes.has(attribute)) &&
+    !filters.excluded.some((attribute) => entry.attributes.has(attribute))
+  );
+}
+
+/** 取出条目行上的属性标记，@- 只用于 include 筛选，条目行上忽略 */
+function readGeositeAttributes(tokens: readonly string[]): ReadonlySet<string> {
+  const attributes = new Set<string>();
+
+  for (const token of tokens) {
+    if (token.startsWith(ATTRIBUTE_MARK) && !token.startsWith(EXCLUDED_ATTRIBUTE_MARK)) {
+      attributes.add(token.slice(ATTRIBUTE_MARK.length));
     }
-    case DOMAIN_TYPE_KEYWORD:
-      return (domain) => domain.includes(value);
-    case DOMAIN_TYPE_PLAIN:
-      // full: 仅匹配域名本身
-      return (domain) => domain === value;
-    default:
-      // domain: 匹配域名本身及其所有子域名
-      return (domain) => domain === value || domain.endsWith(`.${value}`);
   }
+
+  return attributes.size === 0 ? NO_ATTRIBUTES : attributes;
+}
+
+/** 按行首前缀生成匹配函数，domain: 与省略前缀均匹配域名本身及其子域名 */
+function toGeositeMatcher(entry: string): GeositeMatcher {
+  if (entry.startsWith(FULL_PREFIX)) {
+    const value = entry.slice(FULL_PREFIX.length).toLowerCase();
+    return (domain) => domain === value;
+  }
+
+  if (entry.startsWith(KEYWORD_PREFIX)) {
+    const value = entry.slice(KEYWORD_PREFIX.length).toLowerCase();
+    return (domain) => domain.includes(value);
+  }
+
+  if (entry.startsWith(REGEXP_PREFIX)) {
+    const pattern = new RegExp(entry.slice(REGEXP_PREFIX.length));
+    return (domain) => pattern.test(domain);
+  }
+
+  const name = entry.startsWith(DOMAIN_PREFIX) ? entry.slice(DOMAIN_PREFIX.length) : entry;
+  const value = name.toLowerCase();
+  return (domain) => domain === value || domain.endsWith(`.${value}`);
 }

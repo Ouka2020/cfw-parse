@@ -24,7 +24,9 @@
   ],
   "include": [
     "startup.ts",
+    "runner.ts",
     "src/**/*.ts",
-    "setting.d.ts"
+    "setting.d.ts",
+    "rules.d.ts"
   ]
 }

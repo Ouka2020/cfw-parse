@@ -1,25 +1,38 @@
 {
   "author": "Ouka",
   "devDependencies": {
-    "@semantic-release/changelog": "^6.0.3",
-    "@semantic-release/git": "^10.0.1",
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/git": "^11.0.1",
     "@types/node": "^26.6.11",
     "oxfmt": "^0.80.0",
-    "oxlint": "^1.95.0",
+    "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "semantic-release": "^24.2.9",
+    "semantic-release": "^26.0.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vite": "^8.4.0",
+    "unplugin-yaml": "^4.3.1",
+    "vite": "^8.4.1",
     "vite-plugin-static-copy": "^4.1.1",
     "yaml": "^2.9.1"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "onFail": "warn",
+      "version": "^12.0.0"
+    },
+    "runtime": {
+      "name": "node",
+      "onFail": "warn",
+      "version": "^26.0.0"
+    }
   },
   "license": "GPL-3.0-OR-LATER",
   "name": "cfw-parse",
   "private": true,
   "scripts": {
     "build": "vite build",
-    "dev": "tsx watch --include src/*.ts startup.ts",
+    "dev": "tsx watch --include src/*.ts --include rules.yaml --include setting.yaml --include runner.ts startup.ts",
     "reinstall": "rmdir /s /q node_modules && pnpm install",
     "semantic-release": "semantic-release"
   },

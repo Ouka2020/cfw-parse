@@ -3,8 +3,12 @@
 # Clash Verge Rev 的主配置文件名，位于其数据目录内
 config-file: clash-verge.yaml
 
-# geosite.dat 由 mihomo 内核维护，与主配置同目录
-geosite-file: geosite.dat
+# GEOSITE 规则组数据源 (v2fly/domain-list-community)
+# 运行时同步：已克隆则拉取更新，否则稀疏克隆（只检出 data 目录）；文件名即分组名，文件存在即分组可用
+geosite-repo: https://github.com/v2fly/domain-list-community.git
+
+# 数据源仓库的本地克隆目录，相对本文件所在目录；删除后可重新克隆
+geosite-dir: geosite
 
 # 启动时展示的规则条数
 display-rules: 20
@@ -16,10 +20,11 @@ test-domains:
   - x.com
   - www.baidu.com
   - google.com
+  - spotxchange.com
 
 # 规则类型，需与 verge-parse.ts 中书写的规则一致
 rule-types:
-  # 域名列表在 geosite.dat 中，需要查表匹配
+  # 域名列表在 domain-list-community 数据目录中，需要查表匹配
   geosite: GEOSITE
   match: MATCH
   domain: DOMAIN

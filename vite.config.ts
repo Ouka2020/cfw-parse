@@ -3,6 +3,7 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 import { homedir } from "node:os";
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
+import YAMLPlugin from "unplugin-yaml/vite";
 
 const CVR_PATH = `${homedir()}\\AppData\\Roaming\\io.github.clash-verge-rev.clash-verge-rev`;
 
@@ -23,6 +24,7 @@ export default defineConfig(({ command }) => {
   return {
     plugins: [
       stripMainExport,
+      YAMLPlugin(),
       viteStaticCopy({
         targets: [
           {
@@ -42,7 +44,7 @@ export default defineConfig(({ command }) => {
                 return `${name}.${ext}`;
               }
               const script = profile.items?.find(
-                (item) => item.uid === currentProfile.option.script,
+                (item) => item.uid === currentProfile.option?.script,
               );
               if (!script?.file) {
                 console.error("Script has no file");
