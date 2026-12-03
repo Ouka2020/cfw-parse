@@ -22,7 +22,7 @@ Clash Verge Rev / mihomo 的「配置处理脚本」（Profile Script）。
 
 ## 环境要求
 
-- Node.js 24 LTS（及以上，`startup.ts` 依赖 `module.registerHooks`）
+- Node.js 26+（`devEngines.runtime` 要求 `^26.0.0`；`startup.ts` 依赖 `module.registerHooks`）
 - pnpm 12+
 
 ## 快速开始
@@ -90,7 +90,7 @@ node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit
 
 ## 持续集成与发布
 
-- 推送 `main` 触发 [Node.js CI](.github/workflows/node.yml)：安装依赖后执行 `pnpm run semantic-release`，需要仓库 Secrets 中的 `GH_TOKEN`（具备推送权限）
+- 推送 `main` 触发 [Node.js CI](.github/workflows/node.yml)：以 Node 26 + pnpm 12 安装依赖后执行 `pnpm run semantic-release`，需要仓库 Secrets 中的 `GH_TOKEN`（具备推送权限）
 - 版本号与更新日志由 semantic-release 依据 Conventional Commits 自动生成：只创建 GitHub Release（`npmPublish: false`），并回写 `CHANGELOG.md` 与 `package.json`
 - Dependabot 每周一检查 `github-actions` 生态依赖并提交 PR；手动触发可打开仓库 Insights → Dependency graph → Dependabot → `Check for updates`（或 Settings → Code security → Dependabot），向 `.github/dependabot.yml` 推送任意改动也会触发一次检查
 
