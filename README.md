@@ -1,4 +1,4 @@
-# cfw-parse
+# cvr-parse
 
 Clash Verge Rev / mihomo 的「配置处理脚本」（Profile Script）。
 

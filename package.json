@@ -28,7 +28,7 @@
     }
   },
   "license": "GPL-3.0-OR-LATER",
-  "name": "cfw-parse",
+  "name": "cvr-parse",
   "private": true,
   "scripts": {
     "build": "vite build",
