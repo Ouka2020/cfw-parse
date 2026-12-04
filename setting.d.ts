@@ -10,6 +10,8 @@ declare namespace Setting {
   interface RuleTypes {
     /** 域名列表存放在 domain-list-community 数据目录中 */
     geosite: string;
+    /** IP 列表存放在 geoip 的 text 目录中，本地仅校验分组存在 */
+    geoip: string;
     /** 兜底规则，匹配全部流量 */
     match: string;
     /** 精确匹配域名 */
@@ -28,6 +30,10 @@ declare namespace Setting {
     "geosite-repo": string;
     /** 数据源仓库的本地克隆目录，只检出 data 目录 */
     "geosite-dir": string;
+    /** GEOIP 数据源仓库地址 */
+    "geoip-repo": string;
+    /** 数据源仓库的本地克隆目录，只检出 text 目录 */
+    "geoip-dir": string;
     /** 启动时展示的规则条数 */
     "display-rules": number;
     /** 域名匹配测试列表 */

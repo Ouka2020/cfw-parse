@@ -10,6 +10,13 @@ geosite-repo: https://github.com/v2fly/domain-list-community.git
 # 数据源仓库的本地克隆目录，相对本文件所在目录；删除后可重新克隆
 geosite-dir: geosite
 
+# GEOIP 规则组数据源 (Loyalsoldier/geoip，仅 release 分支的 text 目录)
+# 运行时同步：已克隆则拉取更新，否则稀疏克隆（只检出 text 目录）；文件名即分组名，文件存在即分组可用
+geoip-repo: https://github.com/Loyalsoldier/geoip.git
+
+# 数据源仓库的本地克隆目录，相对本文件所在目录；删除后可重新克隆
+geoip-dir: geoip
+
 # 启动时展示的规则条数
 display-rules: 20
 
@@ -26,6 +33,8 @@ test-domains:
 rule-types:
   # 域名列表在 domain-list-community 数据目录中，需要查表匹配
   geosite: GEOSITE
+  # IP 列表在 geoip 的 text 目录中，仅校验分组存在，域名测试无法命中
+  geoip: GEOIP
   match: MATCH
   domain: DOMAIN
   domain-suffix: DOMAIN-SUFFIX

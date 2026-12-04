@@ -1,6 +1,7 @@
 # dirs
 .idea
 dist
+geoip
 geosite
 node_modules
 

@@ -1,9 +1,13 @@
 import rules from "../rules.yaml";
 
-export { main, PROXY_RULE_PREFIXES, REJECT_RULES };
+export { main, PROXY_RULE_PREFIXES, REJECT_RULE_PREFIXES };
 
-/** 固定走 REJECT 的规则，与策略组无关 */
-const REJECT_RULES: readonly string[] = rules.reject;
+/**
+ * 固定走 REJECT 的规则前缀 (不含目标策略组)
+ *
+ * 与 proxy 规则一致，目标策略组在生成规则时统一拼接
+ */
+const REJECT_RULE_PREFIXES: readonly string[] = rules.reject;
 
 /**
  * 需要走代理的规则前缀 (不含目标策略组)
@@ -16,8 +20,8 @@ const PROXY_RULE_PREFIXES: readonly string[] = rules.proxy;
 function buildRules(proxyGroup: string): string[] {
   const rules: string[] = [];
 
-  for (const rule of REJECT_RULES) {
-    rules.push(rule);
+  for (const prefix of REJECT_RULE_PREFIXES) {
+    rules.push(`${prefix},REJECT`);
   }
   for (const prefix of PROXY_RULE_PREFIXES) {
     rules.push(`${prefix},${proxyGroup}`);

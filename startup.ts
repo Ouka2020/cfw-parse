@@ -18,4 +18,4 @@ registerHooks({
 
 const { run } = await import("./runner");
 
-run();
+await run();

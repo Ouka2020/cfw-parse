@@ -6,7 +6,7 @@
 declare namespace Rules {
   /** rules.yaml 根结构 */
   interface Config {
-    /** 固定走 REJECT 的规则，与策略组无关 */
+    /** 固定走 REJECT 的规则前缀 (不含目标策略组) */
     reject: string[];
     /** 需要走代理的规则前缀 (不含目标策略组) */
     proxy: string[];

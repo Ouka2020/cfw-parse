@@ -12,9 +12,9 @@
  * # 起为注释，可出现在行内；行尾的 @attribute 标记只在 include 筛选时生效
  */
 
-import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ensureSparseRepo } from "./sparse-repo";
 
 /** geosite 单个域名条目的匹配函数，入参为小写域名 */
 type GeositeMatcher = (domain: string) => boolean;
@@ -51,8 +51,6 @@ const EXCLUDED_ATTRIBUTE_MARK = "@-";
 /** 无属性的条目共享同一个空集合 */
 const NO_ATTRIBUTES: ReadonlySet<string> = new Set();
 
-/** 只检出 data 目录的稀疏模式，non-cone 不会带出仓库根目录的文件 */
-const SPARSE_CHECKOUT_ARGS = ["sparse-checkout", "set", "--no-cone", "/data/"] as const;
 /** 克隆完整性标记，data 目录中的常规文件存在即视为已完整检出 */
 const GEOSITE_MARKER = join("data", "0x0");
 
@@ -61,29 +59,8 @@ const GEOSITE_MARKER = join("data", "0x0");
  *
  * 删除目录即可重新克隆
  */
-export function ensureGeositeRepo(repo: string, dir: string): void {
-  if (existsSync(join(dir, GEOSITE_MARKER))) {
-    updateGeositeRepo(dir);
-    return;
-  }
-
-  if (existsSync(join(dir, ".git"))) {
-    // 上次检出中断导致 data 目录不完整，重新检出后再拉取更新
-    execFileSync("git", ["-C", dir, ...SPARSE_CHECKOUT_ARGS], { stdio: "inherit" });
-    updateGeositeRepo(dir);
-    return;
-  }
-
-  console.log(`cloning ${repo} (sparse, data only) ...`);
-  execFileSync("git", ["clone", "--depth", "1", "--filter=blob:none", "--sparse", repo, dir], {
-    stdio: "inherit",
-  });
-  execFileSync("git", ["-C", dir, ...SPARSE_CHECKOUT_ARGS], { stdio: "inherit" });
-}
-
-/** 拉取最新数据，仅允许快进，历史被改写等异常直接报错 */
-function updateGeositeRepo(dir: string): void {
-  execFileSync("git", ["-C", dir, "pull", "--ff-only"], { stdio: "inherit" });
+export function ensureGeositeRepo(repo: string, dir: string): Promise<void> {
+  return ensureSparseRepo({ dir, marker: GEOSITE_MARKER, note: "data only", path: "data", repo });
 }
 
 /**
